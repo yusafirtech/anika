@@ -60,6 +60,16 @@ export async function initializeDatabase(): Promise<mysql.Pool> {
     dateStrings: true,
   });
 
+  // mysql2's Pool is an EventEmitter: a fatal pool-level error (e.g. the DB
+  // connection dropping) emitted with no listener is an unhandled 'error'
+  // event, which crashes the whole Node process. Log it instead so a
+  // transient DB blip doesn't take the entire API down. The promise-wrapper
+  // Pool's .on() type only declares connection/acquire/release/enqueue, so
+  // this is registered on the underlying callback-based pool it wraps.
+  pool.pool.on('error', (err: Error) => {
+    console.error('[MySQL Pool Error]', err);
+  });
+
   return pool;
 }
 

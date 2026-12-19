@@ -24,6 +24,17 @@ import buyersRouter from './routes/buyers.js';
 
 dotenv.config();
 
+// Without these, a single unhandled promise rejection or uncaught exception
+// anywhere in the process (e.g. a transient DB blip, a stray async error
+// outside an Express request) crashes the entire server with no trace of
+// why. Log it and keep the process alive instead.
+process.on('unhandledRejection', (reason) => {
+  console.error('[Unhandled Rejection]', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[Uncaught Exception]', err);
+});
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
