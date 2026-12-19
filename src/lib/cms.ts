@@ -16,7 +16,18 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.anikat
 
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    const res = await fetch(`${API_URL}${path}`, {
+      // Cache CMS reads for a short window instead of hitting the backend
+      // (and MySQL) on every single page view. Content edited in the admin
+      // panel shows up within this many seconds — plenty fast for a CMS,
+      // and it turns most page loads into a cache hit instead of a live
+      // network + DB round trip.
+      next: { revalidate: 60 },
+      // Without a timeout, a slow/unreachable backend stalls the whole page
+      // render until fetch gives up on its own. Fail fast and fall back to
+      // the hardcoded defaults instead.
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
